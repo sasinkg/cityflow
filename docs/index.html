@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CityFlow is an urban mobility research project exploring how travel time and destination preferences shape trips across Seattle.">
+  <title>CityFlow | Urban Mobility Research</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0b161b; --ink: #f0f6ed; --muted: #b4c7c8; --mint: #a8efbd; --line: #30454b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    a { color: var(--mint); text-underline-offset: .25em; }
+    a:focus-visible { outline: 2px solid var(--mint); outline-offset: 5px; }
+    .wrap { width: min(70rem, calc(100% - 2.5rem)); margin-inline: auto; }
+    header, footer { border-block-end: 1px solid var(--line); }
+    header .wrap, footer .wrap, nav { display: flex; gap: 1rem 1.5rem; flex-wrap: wrap; align-items: center; }
+    header .wrap, footer .wrap { justify-content: space-between; padding-block: 1rem; }
+    .brand { color: var(--ink); font-weight: 800; }
+    .hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 2rem; align-items: center; padding-block: clamp(3rem, 10vw, 8rem); }
+    .label { color: var(--mint); text-transform: uppercase; font-size: .875rem; letter-spacing: .12em; font-weight: 700; }
+    h1, h2, h3 { line-height: 1.1; margin-block: .65rem 1rem; }
+    h1 { font-size: clamp(2.7rem, 7vw, 5.5rem); letter-spacing: -.065em; }
+    h2 { font-size: clamp(2rem, 4vw, 3.25rem); letter-spacing: -.045em; }
+    p { color: var(--muted); max-width: 65ch; }
+    .hero p { font-size: 1.15rem; }
+    figure { margin: 0; }
+    .board { padding: clamp(1rem, 4vw, 2rem); border: 1px solid var(--line); border-radius: 1rem; background: #102329; }
+    svg { display: block; width: 100%; height: auto; }
+    figcaption { color: var(--muted); font-size: .875rem; }
+    section { padding-block: clamp(2.5rem, 6vw, 5rem); border-block-start: 1px solid var(--line); }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 2rem; }
+    .steps article { border-block-start: 2px solid var(--mint); padding-top: .8rem; }
+    table { width: 100%; margin-top: 1.5rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    caption { text-align: left; color: var(--muted); padding-bottom: .6rem; }
+    th, td { padding: .75rem .25rem; border-block-end: 1px solid var(--line); text-align: right; }
+    th:first-child { text-align: left; }
+    tr:last-child td { color: var(--mint); }
+    footer { border-block: 1px solid var(--line) 0; }
+    @media (max-width: 48rem) { .hero, .steps { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="./">CityFlow</a>
+      <nav aria-label="Main navigation">
+        <a href="#model">Model</a>
+        <a href="#experiment">Experiment</a>
+        <a href="#next">What’s next</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="hero">
+      <div>
+        <div class="label">Urban mobility research · Seattle</div>
+        <h1>What shapes where people go?</h1>
+        <p>I’m building CityFlow, a Python simulation that explores how travel time and destination preferences shape movement through a city.</p>
+        <a href="#experiment">Explore the grocery-store experiment</a>
+      </div>
+      <figure class="board">
+        <svg viewBox="0 0 380 220" role="img" aria-labelledby="diagram-title">
+          <title id="diagram-title">Illustrative connections from three neighborhoods to four stores</title>
+          <g stroke="#527b78" fill="none">
+            <path d="M70 40 C175 40 205 40 310 40 M70 40 C175 40 205 89 310 89 M70 40 C175 40 205 138 310 138 M70 40 C175 40 205 187 310 187"/>
+            <path d="M70 113 C175 113 205 40 310 40 M70 113 C175 113 205 89 310 89 M70 113 C175 113 205 138 310 138 M70 113 C175 113 205 187 310 187"/>
+            <path d="M70 187 C175 187 205 40 310 40 M70 187 C175 187 205 89 310 89 M70 187 C175 187 205 138 310 138 M70 187 C175 187 205 187 310 187"/>
+          </g>
+          <path d="M70 40 H310 M70 113 C175 113 205 138 310 138 M70 187 H310" stroke="#a8efbd" stroke-width="3" fill="none"/>
+          <g fill="#a8efbd"><circle cx="70" cy="40" r="8"/><circle cx="70" cy="113" r="8"/><circle cx="70" cy="187" r="8"/></g>
+          <g fill="#e8f5f1"><circle cx="310" cy="40" r="6"/><circle cx="310" cy="89" r="6"/><circle cx="310" cy="138" r="6"/><circle cx="310" cy="187" r="6"/></g>
+        </svg>
+        <figcaption>Illustrative trip network linking three neighborhoods to four stores.</figcaption>
+      </figure>
+    </div>
+    <section id="model">
+      <h2>How the model works</h2>
+      <div class="steps">
+        <article><h3>Match preferences</h3><p>Score each destination using its features and the preferences of each resident group.</p></article>
+        <article><h3>Account for travel time</h3><p>Reduce the weight of a destination as travel time increases.</p></article>
+        <article><h3>Allocate trips</h3><p>Convert weights into probabilities and distribute a fixed number of trips among destinations.</p></article>
+      </div>
+    </section>
+    <section id="experiment">
+      <h2>What if a grocery store opened downtown?</h2>
+      <p>The first notebook compares four existing stores with a scenario that adds a downtown Trader Joe’s. Both scenarios allocate 6,000 synthetic daily trips. In the model, the new store receives about 1,377 trips per day as demand shifts from the existing stores.</p>
+      <table>
+        <caption>Model estimates in trips per day, rounded to one decimal</caption>
+        <thead><tr><th scope="col">Destination</th><th scope="col">Baseline</th><th scope="col">New store</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">PCC</th><td>1,216.8</td><td>1,044.9</td></tr>
+          <tr><th scope="row">Trader Joe’s</th><td>1,235.7</td><td>997.6</td></tr>
+          <tr><th scope="row">Whole Foods</th><td>1,934.9</td><td>1,288.8</td></tr>
+          <tr><th scope="row">Costco</th><td>1,612.6</td><td>1,291.9</td></tr>
+          <tr><th scope="row">Trader Joe’s Downtown</th><td>0.0</td><td>1,376.8</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section id="next">
+      <h2>From synthetic trips to real geography</h2>
+      <p>My next step is to map Seattle neighborhood boundaries onto an H3 grid so the model can represent origins and destinations consistently across the city.</p>
+      <h3>Technology</h3>
+      <p>Python and NumPy for modeling, pandas for data preparation, Matplotlib and seaborn for visualization, Jupyter for experiments, and unittest for regression testing.</p>
+    </section>
+  </main>
+  <footer><div class="wrap"><span>CityFlow · Sasin</span><a href="https://sasinkg.com/">Portfolio</a></div></footer>
+</body>
+</html>

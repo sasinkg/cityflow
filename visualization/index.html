@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CityFlow · Seattle</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+  <style>
+    body { margin: 0; background: #101418; color: #eff6f5; font: 16px system-ui, sans-serif; }
+    #map { position: fixed; inset: 0; }
+    header { position: absolute; left: 16px; top: 16px; padding: 10px 16px; background: #132125ed; border: 1px solid #385154; border-radius: 8px; pointer-events: none; }
+    h1 { margin: 0; font-size: 1rem; } span { color: #a8efbd; font-weight: 400; }
+    #status { position: absolute; bottom: 32px; left: 16px; background: #172326; padding: 8px; }
+    #status:empty { display: none; }
+      .panel { position:absolute; bottom:40px; left:16px; padding:14px 16px; background:#101c20ee; border:1px solid #3c5357; border-radius:10px; }
+    .panel p { margin:0 0 8px; }
+    .legend { display:flex; align-items:center; gap:8px; font-size:.85rem; color:#c3d2d1; }
+    .ramp { width:74px; height:6px; border-radius:4px; background:linear-gradient(90deg,#f4d572,#ee922c,#cb4938); }
+    button { margin-top:10px; background:#26393c; color:white; border:1px solid #647a7e; border-radius:5px; padding:5px 12px; cursor:pointer; font:inherit; }
+    #status { bottom:auto; top:58px; }
+  </style>
+</head>
+<body>
+  <main id="map" aria-label="Interactive Seattle street map"></main>
+  <header><h1>CityFlow <span>/ Seattle</span></h1></header>
+    <aside class="panel" hidden>
+    <p><strong>Residential activity</strong></p>
+    <p class="legend">Simulated · <time id="clock">06:00</time></p>
+    <div class="legend">Low <i class="ramp"></i> High</div>
+    <button id="buildings" type="button" aria-pressed="false">3D buildings</button> <button id="playback" type="button">Pause</button>
+  </aside>
+  <div id="status" role="status">Loading Seattle…</div>
+  <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+  <script>
+    const status = document.querySelector('#status');
+    try {
+      const map = new maplibregl.Map({
+        container: 'map',
+        style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+        center: [-122.334, 47.615],
+        zoom: 11
+      });
+      map.addControl(new maplibregl.NavigationControl(), 'top-right');
+      map.addControl(new maplibregl.FullscreenControl({container: document.body}), 'top-right');
+      map.on('error', () => { status.textContent = 'Some map data could not load. Check your connection and refresh.'; });
+      map.once('load', () => {
+        // Approximate residential neighborhood centers and illustrative evening peaks.
+        const neighborhoods = [
+          [-122.380, 47.674, 18], // Ballard
+          [-122.355, 47.691, 20], // Greenwood
+          [-122.331, 47.660, 17], // Wallingford
+          [-122.308, 47.679, 21], // Ravenna
+          [-122.360, 47.637, 19], // Queen Anne
+          [-122.315, 47.625, 22], // Capitol Hill
+          [-122.297, 47.605, 18], // Central District
+          [-122.316, 47.572, 20], // Beacon Hill
+          [-122.287, 47.558, 19], // Columbia City
+          [-122.381, 47.562, 17],  // West Seattle Junction
+          [-122.350,47.727,18], // Bitter Lake
+          [-122.297,47.724,20], // Lake City
+          [-122.323,47.712,19], // Northgate
+          [-122.372,47.702,21], // Crown Hill
+          [-122.384,47.693,17], // Loyal Heights
+          [-122.274,47.686,19], // Wedgwood
+          [-122.291,47.671,20], // Bryant
+          [-122.402,47.649,18], // Magnolia
+          [-122.351,47.653,22], // Fremont
+          [-122.281,47.635,21], // Madison Park
+          [-122.290,47.614,17], // Madrona
+          [-122.303,47.586,19], // Judkins Park
+          [-122.385,47.579,20], // Admiral
+          [-122.386,47.532,18], // Gatewood
+          [-122.368,47.517,19], // Highland Park
+          [-122.355,47.527,20], // Riverview
+          [-122.275,47.537,21], // Brighton
+          [-122.263,47.519,18], // Rainier Beach
+          [-122.305,47.546,17], // Mid-Beacon Hill
+        ];
+        const features = neighborhoods.flatMap(([lon, lat, peak]) =>
+          Array.from({length: 32}, (_, i) => {
+            const angle = i * 2.39996 + peak;
+            const radius = Math.sqrt(i / 32);
+            return {
+              type: 'Feature', properties: {peak},
+              geometry: {type: 'Point', coordinates: [
+                lon + (Math.cos(angle) * 0.021 + Math.sin(angle) * 0.007) * radius,
+                lat + Math.sin(angle) * radius * 0.017
+              ]}
+            };
+          })
+        );
+        map.addSource('residential', {type:'geojson', data:{type:'FeatureCollection', features}});
+        const layers = map.getStyle().layers;
+        // Draw water, streets and labels over the density field.
+        const overlay = layers.find(layer => layer.type === 'fill' && layer['source-layer'] === 'water')
+          ?? layers.find(layer => layer.type === 'line' || layer.type === 'symbol');
+        map.addLayer({
+          id:'residential-heat', type:'heatmap', source:'residential',
+          paint:{
+            'heatmap-opacity':0.78,
+            'heatmap-intensity':0.58,
+            'heatmap-radius':['interpolate',['linear'],['zoom'],9,24,11,55,14,112],
+            'heatmap-color':['interpolate',['linear'],['heatmap-density'],
+              0,'rgba(247,217,121,0)',0.12,'rgba(247,217,121,0.45)',
+              0.34,'#f4c158',0.60,'#ee922c',0.84,'#df682d',1,'#cb4938']
+          }
+        }, overlay?.id);
+        map.fitBounds([[-122.425,47.495],[-122.245,47.74]], {padding:45, duration:0});
+        const footprints = layers.find(layer => layer.type === 'fill' && ['buildings', 'building'].includes(layer['source-layer']));
+        const buildings = document.querySelector('#buildings');
+        if (footprints) {
+          const labelLayer = layers.find(layer => layer.type === 'symbol');
+          map.addLayer({
+            id: 'building-heights', type: 'fill-extrusion',
+            source: footprints.source, 'source-layer': footprints['source-layer'], minzoom: 14,
+            layout: {visibility: 'none'},
+            paint: {
+              'fill-extrusion-color': '#899597',
+              'fill-extrusion-height': ['to-number', ['coalesce', ['get', 'height'], ['get', 'render_height'], 6], 6],
+              'fill-extrusion-base': ['to-number', ['coalesce', ['get', 'min_height'], ['get', 'render_min_height'], 0], 0],
+              'fill-extrusion-opacity': 0.73
+            }
+          }, labelLayer?.id);
+          let previousView;
+          buildings.onclick = () => {
+            const enable = buildings.getAttribute('aria-pressed') === 'false';
+            buildings.setAttribute('aria-pressed', String(enable));
+            map.setLayoutProperty('building-heights', 'visibility', enable ? 'visible' : 'none');
+            if (enable) {
+              previousView = {center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch()};
+              const citywide = map.getZoom() < 13;
+              map.easeTo({center: citywide ? [-122.334, 47.607] : map.getCenter(),
+                zoom: Math.max(map.getZoom(), 15.5), pitch: 55, bearing: -18});
+            } else {
+              map.easeTo(previousView);
+            }
+          };
+        } else {
+          buildings.hidden = true;
+        }
+        const clock = document.querySelector('#clock');
+        const button = document.querySelector('#playback');
+        let minutes = 1020;
+        let timer;
+        function render() {
+          const hour = minutes / 60;
+          const weight = ['match', ['get','peak']];
+          for (const peak of new Set(neighborhoods.map(n => n[2]))) {
+            const evening = Math.cos((hour - peak) * Math.PI / 12);
+            weight.push(peak, 0.18 + 0.68 * ((1 + evening) / 2) ** 2);
+          }
+          map.setPaintProperty('residential-heat','heatmap-weight',[...weight,0.1]);
+          clock.textContent = [Math.floor(hour), minutes % 60].map(n => String(n).padStart(2,'0')).join(':');
+        }
+        function play() {
+          timer = setInterval(() => {
+            minutes = (minutes + 5) % 1440;
+            render();
+          }, 160);
+          button.textContent = 'Pause';
+        }
+        button.onclick = () => {
+          if (timer) { clearInterval(timer); timer = undefined; button.textContent = 'Play'; }
+          else play();
+        };
+        render();
+        document.querySelector('.panel').hidden = false;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) button.textContent = 'Play';
+        else play();
+      });
+      map.on('idle', () => { if (map.isStyleLoaded()) status.textContent = ''; });
+    } catch {
+      status.textContent = 'Map unavailable. Check your connection and browser WebGL support.';
+    }
+  </script>
+</body>
+</html>

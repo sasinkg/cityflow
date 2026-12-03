@@ -1,0 +1,15 @@
+name: Publish CityFlow to portfolio
+on:
+  push:
+    branches: [main]
+    paths: [docs/index.html]
+  workflow_dispatch: {}
+permissions: {}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the portfolio deployment
+        env:
+          GH_TOKEN: ${{ secrets.PORTFOLIO_DEPLOY_TOKEN }}
+        run: gh workflow run deploy.yml --repo sasinkg/resume --ref main
